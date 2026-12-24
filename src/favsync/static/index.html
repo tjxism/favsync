@@ -1,0 +1,2009 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FavSync">
+  <meta name="theme-color" content="#0b0f16">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <title>FavSync — iPhone Favorites to Google Photos</title>
+  <style>
+    :root {
+      --bg: #0b0f16;
+      --surface: #131b26;
+      --surface-alt: #1a2433;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .top-nav-shell {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 15, 22, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: max(12px, calc(env(safe-area-inset-top, 0px) + 10px))
+               max(14px, calc(env(safe-area-inset-right, 0px) + 14px))
+               11px
+               max(14px, calc(env(safe-area-inset-left, 0px) + 14px));
+    }
+    header.top-bar {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px
+               max(14px, calc(env(safe-area-inset-right, 0px) + 14px))
+               max(32px, calc(env(safe-area-inset-bottom, 0px) + 22px))
+               max(14px, calc(env(safe-area-inset-left, 0px) + 14px));
+    }
+    .brand-text { min-width: 0; }
+    header.top-bar h1 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    header.top-bar p {
+      margin: 1px 0 0;
+      color: var(--muted);
+      font-size: 0.74rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 9px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-btn:hover { background: #243144; }
+    .hero-card {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.52) 0%, rgba(19, 27, 38, 0.96) 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 15px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .hero-kpi { min-width: 0; }
+    .hero-kpi-num {
+      font-size: 1.65rem;
+      font-weight: 750;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-kpi-label {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .status-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .status-strip {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+    .status-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(11, 15, 22, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      min-width: 0;
+    }
+    .tile-key {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .tile-val {
+      font-size: 0.78rem;
+      font-weight: 650;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    #btn-sync-now {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.28);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.err { background: var(--err); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .grid .card { margin-bottom: 0; }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 650;
+    }
+    .note {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      color: #cfe0ff;
+      margin-bottom: 14px;
+    }
+    .banner {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .banner.show { display: block; }
+    .banner.ok { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.4); color: #bbf7d0; }
+    .banner.err { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; }
+    .banner.warn { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a; }
+
+    label {
+      display: block;
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    input[type="search"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 9px 11px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      margin-bottom: 10px;
+    }
+    textarea {
+      min-height: 92px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+    .check-row input { width: auto; margin: 0; }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    button, .btn-link {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:hover, .btn-link:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary {
+      background: var(--surface-alt);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    button.secondary:hover { background: #263342; }
+    button.danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    button.danger:hover { background: rgba(239, 68, 68, 0.3); }
+    button.success {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+    button.small { padding: 6px 11px; font-size: 0.8rem; }
+
+    .progress-wrap {
+      width: 100%;
+      height: 12px;
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #22c55e);
+      transition: width 0.35s ease;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+    .tab-btn.active {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .filter-bar input { flex: 1 1 220px; margin-bottom: 0; }
+    .filter-bar select { width: auto; min-width: 140px; margin-bottom: 0; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .badge.warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .badge.err { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .badge.muted { background: var(--surface-alt); color: var(--muted); }
+
+    details.sub-details {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.86rem;
+    }
+    details.sub-details summary { cursor: pointer; font-weight: 600; color: #cfe0ff; }
+    details.sub-details ol { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+    details.sub-details li { margin-bottom: 5px; }
+
+    @media (max-width: 640px) {
+      input[type="text"],
+      input[type="password"],
+      input[type="number"],
+      input[type="search"],
+      select,
+      textarea {
+        font-size: 16px;
+      }
+    }
+    .section-group-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 14px 4px 7px;
+    }
+    .section-group {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    details.section-card {
+      background: transparent;
+      border: none;
+      margin: 0;
+    }
+    .section-group details.section-card + details.section-card {
+      border-top: 1px solid var(--border);
+    }
+    details.section-card > summary.section-summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 14px;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      font-size: 0.94rem;
+      color: var(--text);
+    }
+    details.section-card > summary.section-summary::-webkit-details-marker { display: none; }
+    .section-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .section-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .section-icon.blue { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+    .section-icon.green { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+    .section-icon.amber { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .section-icon.purple { background: rgba(168, 85, 247, 0.16); color: #c084fc; }
+    .section-icon.teal { background: rgba(20, 184, 166, 0.16); color: #2dd4bf; }
+    .section-icon.rose { background: rgba(244, 63, 94, 0.16); color: #fb7185; }
+    .section-icon.slate { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .summary-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .chevron {
+      width: 15px;
+      height: 15px;
+      color: var(--muted);
+      transition: transform 0.18s ease;
+      flex-shrink: 0;
+    }
+    details.section-card[open] > summary.section-summary .chevron { transform: rotate(90deg); }
+    .section-body {
+      padding: 14px 14px 16px;
+      border-top: 1px solid var(--border);
+      background: rgba(11, 15, 22, 0.22);
+    }
+    .table-scroll {
+      max-height: 320px;
+      overflow-y: auto;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .table-scroll table { margin-top: 0; }
+    .table-scroll thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-alt);
+      z-index: 1;
+    }
+    .table-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .logs {
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      max-height: 240px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      color: #cbd5e1;
+      margin-top: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-top: 8px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+    }
+    .nowrap-cell { white-space: nowrap; }
+    .wrap-anywhere { word-break: break-word; overflow-wrap: anywhere; }
+    .err-msg-cell { color: #fca5a5; word-break: break-word; overflow-wrap: anywhere; min-width: 180px; }
+    .album-list-box {
+      max-height: 260px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      background: rgba(11, 15, 22, 0.35);
+      margin-top: 8px;
+    }
+    .album-check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 2px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .album-check-row:last-child { border-bottom: none; }
+    .album-check-row input[type="checkbox"] { width: 17px; height: 17px; margin: 0; flex-shrink: 0; }
+    .album-check-name { flex: 1; min-width: 0; word-break: break-word; }
+    .album-check-tag { font-size: 0.72rem; color: #93c5fd; flex-shrink: 0; }
+    a { color: #60a5fa; }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+
+    .login-screen {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(20px, calc(env(safe-area-inset-top, 0px) + 18px))
+               max(18px, calc(env(safe-area-inset-right, 0px) + 18px))
+               max(24px, calc(env(safe-area-inset-bottom, 0px) + 20px))
+               max(18px, calc(env(safe-area-inset-left, 0px) + 18px));
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 26px;
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+    .brand-logo-lg { width: 56px; height: 56px; border-radius: 14px; display: block; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
+  </style>
+</head>
+<body>
+  <!-- Built-in Login Screen -->
+  <div id="login-screen" class="login-screen hidden">
+    <div class="login-card">
+      <img src="/icon-192.png" alt="FavSync logo" class="brand-logo-lg">
+      <h1 style="margin:0 0 6px; font-size:1.35rem;">FavSync Sign In</h1>
+      <p class="muted" style="margin:0 0 18px;">Enter your dashboard password or access token to manage your iPhone Favorites sync.</p>
+      <div id="login-error" class="banner err"></div>
+      <form onsubmit="submitLogin(event)">
+        <label for="login-password">Dashboard Password / Token</label>
+        <input id="login-password" type="password" autocomplete="current-password" required autofocus>
+        <button type="submit" style="width:100%; margin-top:4px;">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="app-shell" class="hidden">
+    <div class="top-nav-shell">
+      <header class="top-bar">
+        <div class="brand-row">
+          <img src="/icon-192.png" alt="FavSync logo" class="brand-logo">
+          <div class="brand-text">
+            <h1>FavSync NAS</h1>
+            <p>Local NAS Control · v2026.12.17-3</p>
+          </div>
+        </div>
+        <div class="nav-actions">
+          <button type="button" id="btn-refresh-app" class="icon-btn" onclick="forceRefreshApp()" title="Reload app" aria-label="Refresh app">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+          </button>
+          <button type="button" id="btn-logout" class="secondary small hidden" onclick="logoutDashboard()">Log Out</button>
+        </div>
+      </header>
+    </div>
+
+    <main class="container">
+      <section class="hero-card">
+        <div class="hero-top">
+          <div class="hero-kpi">
+            <div class="hero-kpi-num" id="hero-synced-count">—</div>
+            <div class="hero-kpi-label" id="hero-album-subtitle">Favorites Synced</div>
+          </div>
+          <span class="pill" id="hero-state-chip"><span class="dot"></span> Checking...</span>
+        </div>
+
+        <div class="status-strip">
+          <div class="status-tile" id="pill-synced"><span class="tile-key"><span class="dot"></span>Synced</span><span class="tile-val">0</span></div>
+          <div class="status-tile" id="pill-icloud"><span class="tile-key"><span class="dot"></span>iCloud</span><span class="tile-val">—</span></div>
+          <div class="status-tile" id="pill-google"><span class="tile-key"><span class="dot"></span>Google</span><span class="tile-val">—</span></div>
+          <div class="status-tile" id="pill-schedule"><span class="tile-key"><span class="dot"></span>Schedule</span><span class="tile-val">—</span></div>
+        </div>
+
+        <div class="quick-actions">
+          <button type="button" id="btn-sync-now" onclick="startSync(false)">Sync Favorites Now</button>
+          <button type="button" id="btn-scan-only" class="secondary" onclick="startSync(true)">Scan Only</button>
+          <button type="button" id="btn-toggle-schedule" class="secondary" onclick="toggleSchedule()">Pause Schedule</button>
+        </div>
+      </section>
+
+      <div id="global-banner" class="banner"></div>
+
+      <!-- Live Sync Progress Bar Card -->
+      <section id="live-progress-card" class="card hidden">
+        <div class="card-header" style="margin-bottom:6px;">
+          <div>
+            <h2 class="card-title" style="margin:0;">Sync in Progress</h2>
+            <div id="progress-subtitle" class="muted">Preparing...</div>
+          </div>
+          <button type="button" id="btn-stop-sync" class="danger small" onclick="stopSync()">Stop Active Sync</button>
+        </div>
+        <div class="progress-wrap">
+          <div id="progress-fill" class="progress-fill" style="width:0%;"></div>
+        </div>
+        <div id="progress-meta" class="muted" style="font-size:0.8rem;">0 synced</div>
+      </section>
+
+      <div class="section-group-label">Activity &amp; Library</div>
+      <div class="section-group">
+        <!-- Favorites Explorer -->
+        <details class="section-card">
+          <summary class="section-summary">
+            <span class="section-title-wrap">
+              <span class="section-icon blue" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3 6.2 20.4l1.1-6.5L2.6 9.3l6.5-.9L12 2.5z"/></svg>
+              </span>
+              <span>Favorites Explorer</span>
+            </span>
+            <span class="summary-right">
+              <span class="badge ok" id="explorer-summary-badge">0 synced</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 5 13 10 7 15"></polyline></svg>
+            </span>
+          </summary>
+          <div class="section-body">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+              <div class="tabs" style="margin-bottom:0;">
+                <button type="button" class="tab-btn active" data-tab="all" onclick="setAssetTab('all')">All (<span id="cnt-all">0</span>)</button>
+                <button type="button" class="tab-btn" data-tab="in_album" onclick="setAssetTab('in_album')">In Album (<span id="cnt-album">0</span>)</button>
+                <button type="button" class="tab-btn" data-tab="unfavorited" onclick="setAssetTab('unfavorited')">Unfavorited (<span id="cnt-unfav">0</span>)</button>
+                <button type="button" class="tab-btn" data-tab="errors" onclick="setAssetTab('errors')">Errors (<span id="cnt-errors">0</span>)</button>
+              </div>
+              <button type="button" class="secondary small" onclick="refreshAll()">Refresh</button>
+            </div>
+
+            <div class="filter-bar">
+              <input id="asset-search" type="search" placeholder="Search filename (e.g. IMG_1234 or .DNG)..." oninput="debouncedLoadAssets()">
+              <select id="asset-type-filter" onchange="resetAndLoadAssets()">
+                <option value="all">All Media</option>
+                <option value="image">Photos Only</option>
+                <option value="movie">Videos Only</option>
+              </select>
+              <button type="button" id="btn-clear-errors" class="danger small hidden" onclick="clearSyncErrors()">Clear Errors</button>
+            </div>
+
+            <div class="table-scroll">
+              <table>
+                <thead id="assets-thead">
+                  <tr>
+                    <th>Filename</th>
+                    <th>Type</th>
+                    <th>Size</th>
+                    <th>Status</th>
+                    <th>Synced At</th>
+                    <th>Google Photos</th>
+                  </tr>
+                </thead>
+                <tbody id="assets-tbody">
+                  <tr><td colspan="6" class="muted">No favorites synced yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="assets-more-wrap" class="table-footer hidden">
+              <span id="assets-count-label" class="muted"></span>
+              <button type="button" id="btn-assets-more" class="secondary small" onclick="showMoreAssets()">Show 50 More</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- Recent Sync Runs -->
+        <details class="section-card">
+          <summary class="section-summary">
+            <span class="section-title-wrap">
+              <span class="section-icon green" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>
+              </span>
+              <span>Recent Sync Runs</span>
+            </span>
+            <span class="summary-right">
+              <span class="badge muted" id="runs-summary-badge">No runs</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 5 13 10 7 15"></polyline></svg>
+            </span>
+          </summary>
+          <div class="section-body">
+            <div class="table-scroll" style="max-height:260px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Started (UTC)</th>
+                    <th>Status</th>
+                    <th>Favorites</th>
+                    <th>Uploaded</th>
+                    <th>Re-added</th>
+                    <th>Skipped</th>
+                    <th>Removed</th>
+                    <th>Summary</th>
+                  </tr>
+                </thead>
+                <tbody id="runs-tbody">
+                  <tr><td colspan="8" class="muted">No sync runs yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+
+        <!-- Live Sync Logs -->
+        <details class="section-card" id="logs-details">
+          <summary class="section-summary">
+            <span class="section-title-wrap">
+              <span class="section-icon slate" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+              </span>
+              <span style="white-space:nowrap;">Live Sync Logs</span>
+              <span id="logs-summary-preview" class="muted" style="font-weight:400; font-size:0.76rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+            </span>
+            <span class="summary-right">
+              <span class="pill" id="sync-status-badge">Idle</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 5 13 10 7 15"></polyline></svg>
+            </span>
+          </summary>
+          <div class="section-body">
+            <div class="logs" id="sync-logs">No sync logs yet.</div>
+          </div>
+        </details>
+      </div>
+
+      <div class="section-group-label">Connections &amp; Settings</div>
+      <div class="section-group">
+        <!-- iCloud Photos -->
+        <details class="section-card" id="section-icloud">
+          <summary class="section-summary">
+            <span class="section-title-wrap">
+              <span class="section-icon amber" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
+              </span>
+              <span>iCloud Photos</span>
+            </span>
+            <span class="summary-right">
+              <span class="pill" id="icloud-badge">Disconnected</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 5 13 10 7 15"></polyline></svg>
+            </span>
+          </summary>
+          <div class="section-body">
+            <div class="note">
+              <strong>Advanced Data Protection (ADP) users:</strong> On your iPhone, enable
+              <em>Settings → [Your Name] → iCloud → Access iCloud Data on the Web</em> before syncing.
+            </div>
+
+            <div id="icloud-auth-error" class="banner warn" style="margin-bottom:10px;"></div>
+
+            <div id="icloud-connected-panel" class="hidden" style="margin-bottom:12px;">
+              <p style="margin-top:0;">Signed in as <strong id="icloud-masked-id"></strong>.</p>
+              <p class="muted" id="icloud-pw-note"></p>
+              <div class="btn-row">
+                <button type="button" id="btn-icloud-renew" onclick="requestLocal2FA()">Request 2FA Renewal Code</button>
+                <button type="button" class="danger" onclick="icloudLogout()">Disconnect iCloud</button>
+              </div>
+            </div>
+
+            <form id="icloud-login-form" onsubmit="icloudLogin(event)">
+              <label for="apple-id">Apple ID Email</label>
+              <input id="apple-id" type="text" placeholder="you@icloud.com" required autocomplete="username">
+
+              <label for="apple-password">Apple ID Password</label>
+              <input id="apple-password" type="password" placeholder="Password" required autocomplete="current-password">
+
+              <label class="check-row"><input id="save-password" type="checkbox" checked> Save encrypted password locally for scheduled syncs</label>
+              <label class="check-row"><input id="accept-terms" type="checkbox"> Accept updated iCloud Terms of Service if prompted</label>
+              <label class="check-row"><input id="china-mainland" type="checkbox"> Apple ID region is China mainland</label>
+
+              <div class="btn-row">
+                <button type="submit" id="btn-icloud-login">Sign In to iCloud</button>
+              </div>
+            </form>
+
+            <form id="icloud-2fa-form" class="hidden" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);" onsubmit="verify2FA(event)">
+              <label for="icloud-2fa-code">6-Digit Apple Verification Code</label>
+              <input id="icloud-2fa-code" type="text" inputmode="numeric" placeholder="123456" autocomplete="one-time-code" required>
+              <div class="btn-row">
+                <button type="submit">Verify 2FA Code</button>
+                <button type="button" class="secondary" onclick="requestLocal2FA()">Request Fresh Code</button>
+                <button type="button" class="secondary" onclick="icloudLogout()">Cancel</button>
+              </div>
+            </form>
+
+            <form id="icloud-2sa-form" class="hidden" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);" onsubmit="verify2SA(event)">
+              <label for="icloud-2sa-device">Trusted Device</label>
+              <select id="icloud-2sa-device"></select>
+              <div class="btn-row" style="margin-bottom:10px;">
+                <button type="button" class="secondary" onclick="send2SA()">Send Code</button>
+              </div>
+              <label for="icloud-2sa-code">Verification Code</label>
+              <input id="icloud-2sa-code" type="text" placeholder="Code" required>
+              <div class="btn-row">
+                <button type="submit">Verify 2SA Code</button>
+              </div>
+            </form>
+          </div>
+        </details>
+
+        <!-- Google Photos -->
+        <details class="section-card" id="section-google">
+          <summary class="section-summary">
+            <span class="section-title-wrap">
+              <span class="section-icon teal" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              </span>
+              <span>Google Photos</span>
+            </span>
+            <span class="summary-right">
+              <span class="pill" id="google-badge">Disconnected</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 5 13 10 7 15"></polyline></svg>
+            </span>
+          </summary>
+          <div class="section-body">
+            <details class="sub-details">
+              <summary>4-Step Setup: Get Google Cloud OAuth client_secret.json</summary>
+              <ol>
+                <li>Open Google Cloud Console, create/select a project, and enable <strong>Photos Library API</strong>.</li>
+                <li>Under <strong>Google Auth Platform → Audience</strong>, add your Google account under <strong>Test users</strong> (or fill Branding URLs and click <strong>Publish app</strong>).</li>
+                <li>Under <strong>Clients → Create Client → Desktop app</strong>, download the JSON file.</li>
+                <li>Upload or paste the JSON below, then authorize with Google Photos.</li>
+              </ol>
+            </details>
+
+            <div id="google-connected-panel" class="hidden">
+              <p style="margin-top:0;">Google Photos is authorized and ready for Favorite uploads.</p>
+              <div class="btn-row">
+                <button type="button" class="danger" onclick="googleLogout(false)">Disconnect Google Token</button>
+                <button type="button" class="secondary" onclick="googleLogout(true)">Clear OAuth Client Too</button>
+              </div>
+            </div>
+
+            <div id="google-setup-panel">
+              <label for="client-secret-file">Upload <code>client_secret.json</code> or paste JSON below</label>
+              <input id="client-secret-file" type="file" accept=".json,application/json" onchange="loadSecretFile(event)">
+              <textarea id="client-secret-text" placeholder='{"installed":{"client_id":"...","client_secret":"..."}}'></textarea>
+              <div class="btn-row">
+                <button type="button" class="secondary" onclick="saveClientSecret()">Save OAuth Client</button>
+                <button type="button" id="btn-google-auth" onclick="startGoogleOAuth()" disabled>Authorize Google Photos</button>
+              </div>
+
+              <div id="google-auth-url-box" class="hidden" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+                <p class="muted" style="margin-top:0;">
+                  <a id="google-auth-link" href="#" target="_blank" rel="noopener">Open Google Authorization Page ↗</a>
+                </p>
+                <label for="google-redirect-input">Remote / Tailscale tip: After clicking Allow, Google redirects to <code>http://localhost:8765/...</code>. If that tab says "This site can't be reached", copy the full URL from that tab's address bar and paste it here:</label>
+                <input id="google-redirect-input" type="text" placeholder="http://localhost:8765/api/google/oauth/callback?state=...&code=...">
+                <div class="btn-row">
+                  <button type="button" onclick="completeGoogleOAuth()">Complete Google Authorization</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Sync Settings & Schedule -->
+        <details class="section-card">
+          <summary class="section-summary">
+            <span class="section-title-wrap">
+              <span class="section-icon purple" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+              </span>
+              <span>Sync Settings &amp; Schedule</span>
+            </span>
+            <span class="summary-right">
+              <span class="badge muted" id="settings-summary-badge">iPhone Favorites</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 5 13 10 7 15"></polyline></svg>
+            </span>
+          </summary>
+          <div class="section-body">
+            <form onsubmit="saveSettings(event)">
+              <div class="grid" style="margin-bottom:8px;">
+                <div>
+                  <label for="album-name">Google Photos Album Name (blank = library only)</label>
+                  <input id="album-name" type="text" value="iPhone Favorites">
+                </div>
+                <div>
+                  <label for="sync-interval">Auto-sync interval (minutes, min 5)</label>
+                  <input id="sync-interval" type="number" min="5" max="10080" value="60">
+                </div>
+              </div>
+
+              <label class="check-row"><input id="remove-unfavorited" type="checkbox" checked> Remove from album if unfavorited on iPhone (Google API never deletes library photos)</label>
+              <label class="check-row"><input id="include-shared" type="checkbox"> Include Shared Library Favorites (if enabled on your Apple ID)</label>
+              <label class="check-row"><input id="include-live-videos" type="checkbox"> Also upload Live Photo companion videos (.MOV)</label>
+              <label class="check-row"><input id="auto-sync" type="checkbox"> Enable background auto-sync while this dashboard is running</label>
+
+              <div class="btn-row" style="margin-top:12px;">
+                <button type="submit" class="secondary">Save Settings</button>
+                <button type="button" class="secondary" id="btn-dry-run" onclick="startSync(true)">Dry Run (Preview)</button>
+              </div>
+            </form>
+          </div>
+        </details>
+
+        <!-- iCloud Albums to Sync -->
+        <details class="section-card">
+          <summary class="section-summary">
+            <span class="section-title-wrap">
+              <span class="section-icon blue" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              </span>
+              <span>iCloud Albums to Sync</span>
+            </span>
+            <span class="summary-right">
+              <span class="badge muted" id="albums-summary-badge">Favorites only</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 5 13 10 7 15"></polyline></svg>
+            </span>
+          </summary>
+          <div class="section-body">
+            <p class="muted" style="margin-top:0;">Tick any regular iCloud albums to mirror into matching Google Photos albums alongside Favorites. The album list refreshes automatically on every scheduled sync.</p>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <input id="album-search" type="search" placeholder="Search albums..." oninput="renderAlbumPicker()" style="flex:1; min-width:160px; margin-bottom:0;">
+              <button type="button" class="secondary small" id="btn-refresh-albums" onclick="refreshAlbumList()">Refresh List</button>
+              <button type="button" class="small" id="btn-save-albums" onclick="saveSelectedAlbums()">Save Selection</button>
+            </div>
+            <div class="album-list-box" id="albums-checklist">
+              <div class="muted" style="padding:8px 2px;">Loading iCloud albums...</div>
+            </div>
+            <div class="muted" id="albums-meta-note" style="font-size:0.76rem; margin-top:8px;"></div>
+          </div>
+        </details>
+
+        <!-- Firebase Cloud Relay -->
+        <details class="section-card">
+          <summary class="section-summary">
+            <span class="section-title-wrap">
+              <span class="section-icon blue" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"></path></svg>
+              </span>
+              <span>Firebase Cloud Relay</span>
+            </span>
+            <span class="summary-right">
+              <span id="firebase-summary-badge" class="badge muted">Not Configured</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 5 13 10 7 15"></polyline></svg>
+            </span>
+          </summary>
+          <div class="section-body">
+            <p class="muted" style="margin-top:0;">Link this NAS to your Firebase project so the hosted Firebase PWA can monitor progress, pause/resume, stop syncs, and browse synced Favorites from anywhere without Tailscale or tunnels.</p>
+            <div id="firebase-status-info" class="muted" style="margin-bottom:10px;"></div>
+            <label for="firebase-sa-file">Upload Firebase Service Account JSON (<code>...firebase-adminsdk...json</code>) or paste below</label>
+            <input id="firebase-sa-file" type="file" accept=".json,application/json" onchange="loadServiceAccountFile(event)">
+            <textarea id="firebase-sa-text" placeholder='{"type":"service_account","project_id":"...","private_key":"...","client_email":"..."}'></textarea>
+            <div class="btn-row">
+              <button type="button" onclick="saveFirebaseConfig()">Save &amp; Connect Relay</button>
+              <button type="button" class="danger" onclick="disconnectFirebase()">Disconnect Relay</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- Dashboard Password Security -->
+        <details class="section-card" id="security-panel">
+          <summary class="section-summary">
+            <span class="section-title-wrap">
+              <span class="section-icon rose" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              </span>
+              <span>Dashboard Password Security</span>
+            </span>
+            <span class="summary-right">
+              <span class="badge muted">Password</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 5 13 10 7 15"></polyline></svg>
+            </span>
+          </summary>
+          <div class="section-body">
+            <p class="muted" style="margin-top:0;">Set a permanent login password so you never need <code>?token=</code> query URLs on your iPad or iPhone Home Screen app.</p>
+            <form onsubmit="saveDashboardPassword(event)">
+              <label for="new-dashboard-password">New Dashboard Password (min 6 chars; leave empty to clear custom password)</label>
+              <input id="new-dashboard-password" type="password" autocomplete="new-password" placeholder="Enter new password">
+              <div class="btn-row">
+                <button type="submit">Save Password</button>
+              </div>
+            </form>
+          </div>
+        </details>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const LOCAL_APP_VERSION = "2026.12.17-3";
+    let settingsLoaded = false;
+    let currentTab = "all";
+    let searchTimer = null;
+    let lastAssetSig = "";
+    let loadedAssetItems = [];
+    let assetDisplayLimit = 25;
+    let autoOpened2fa = false;
+    let availableAlbums = [];
+    let albumsUpdatedAt = null;
+    let selectedAlbumIds = new Set();
+    let albumsDirty = false;
+
+    // Single-open accordion for top-level sections
+    document.querySelectorAll("details.section-card").forEach((det) => {
+      det.addEventListener("toggle", () => {
+        if (det.open) {
+          document.querySelectorAll("details.section-card").forEach((other) => {
+            if (other !== det && other.open) other.open = false;
+          });
+        }
+      });
+    });
+
+    function showBanner(msg, type = "ok") {
+      const el = document.getElementById("global-banner");
+      el.textContent = msg;
+      el.className = `banner show ${type}`;
+    }
+
+    function clearBanner() {
+      const el = document.getElementById("global-banner");
+      el.className = "banner";
+      el.textContent = "";
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === null || bytes === undefined) return "—";
+      const units = ["B", "KB", "MB", "GB"];
+      let v = Number(bytes);
+      let idx = 0;
+      while (v >= 1024 && idx < units.length - 1) {
+        v /= 1024;
+        idx++;
+      }
+      return `${v >= 10 || idx === 0 ? v.toFixed(0) : v.toFixed(1)} ${units[idx]}`;
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      if (res.status === 401 && path !== "/api/auth/login") {
+        showLoginScreen();
+        throw new Error("Authentication required");
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function showLoginScreen() {
+      document.getElementById("login-screen").classList.remove("hidden");
+      document.getElementById("app-shell").classList.add("hidden");
+    }
+
+    function showAppShell(authInfo) {
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      const logoutBtn = document.getElementById("btn-logout");
+      if (authInfo && authInfo.auth_required) {
+        logoutBtn.classList.remove("hidden");
+      } else {
+        logoutBtn.classList.add("hidden");
+      }
+    }
+
+    async function submitLogin(ev) {
+      ev.preventDefault();
+      const errEl = document.getElementById("login-error");
+      errEl.className = "banner";
+      try {
+        await api("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ password: document.getElementById("login-password").value }),
+        });
+        document.getElementById("login-password").value = "";
+        const check = await api("/api/auth/check", { headers: {} });
+        showAppShell(check);
+        await refreshAll();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.className = "banner show err";
+      }
+    }
+
+    async function forceRefreshApp() {
+      const btn = document.getElementById("btn-refresh-app");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "↻...";
+      }
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+      } catch {}
+      const u = new URL(window.location.href);
+      u.searchParams.set("_v", String(Date.now()));
+      window.location.replace(u.toString());
+    }
+
+    async function logoutDashboard() {
+      await api("/api/auth/logout", { method: "POST", body: "{}" });
+      showLoginScreen();
+    }
+
+    function toggleSecurityModal() {
+      const panel = document.getElementById("security-panel");
+      panel.open = !panel.open;
+    }
+
+    async function saveDashboardPassword(ev) {
+      ev.preventDefault();
+      clearBanner();
+      const pw = document.getElementById("new-dashboard-password").value;
+      try {
+        const res = await api("/api/auth/password", {
+          method: "POST",
+          body: JSON.stringify({ new_password: pw }),
+        });
+        document.getElementById("new-dashboard-password").value = "";
+        showBanner(
+          res.password_configured ? "Dashboard password saved." : "Custom password cleared.",
+          "ok"
+        );
+        const check = await api("/api/auth/check", { headers: {} });
+        showAppShell(check);
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    async function refreshStatus() {
+      try {
+        const st = await api("/api/status", { headers: {} });
+        renderStatus(st);
+        const sig = `${st.counts.total_synced}:${st.counts.unfavorited}:${st.counts.errors}`;
+        if (sig !== lastAssetSig) {
+          lastAssetSig = sig;
+          await loadAssets();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function refreshAll() {
+      await refreshStatus();
+      await loadAssets();
+    }
+
+    function renderStatus(st) {
+      if (
+        st.app_version &&
+        st.app_version !== LOCAL_APP_VERSION &&
+        sessionStorage.getItem("favsync_nas_reloaded_ver") !== st.app_version
+      ) {
+        sessionStorage.setItem("favsync_nas_reloaded_ver", st.app_version);
+        forceRefreshApp();
+        return;
+      }
+
+      // iCloud
+      const ic = st.icloud || {};
+      const icloudPill = document.getElementById("pill-icloud");
+      const icloudBadge = document.getElementById("icloud-badge");
+      const icConnected = document.getElementById("icloud-connected-panel");
+      const icLoginForm = document.getElementById("icloud-login-form");
+      const ic2faForm = document.getElementById("icloud-2fa-form");
+      const ic2saForm = document.getElementById("icloud-2sa-form");
+      const icErrEl = document.getElementById("icloud-auth-error");
+      const renewBtn = document.getElementById("btn-icloud-renew");
+
+      if (ic.auth_error && !ic.connected) {
+        icErrEl.textContent = ic.auth_error;
+        icErrEl.className = "banner show warn";
+      } else {
+        icErrEl.className = "banner";
+      }
+
+      if (ic.connected) {
+        icloudPill.innerHTML = `<span class="tile-key"><span class="dot ok"></span>iCloud</span><span class="tile-val">Connected</span>`;
+        icloudBadge.textContent = "Connected";
+        icConnected.classList.remove("hidden");
+        renewBtn.className = "secondary";
+        icLoginForm.classList.add("hidden");
+        ic2faForm.classList.add("hidden");
+        ic2saForm.classList.add("hidden");
+        autoOpened2fa = false;
+        document.getElementById("icloud-masked-id").textContent = ic.apple_id_masked || "";
+        document.getElementById("icloud-pw-note").textContent = ic.password_saved
+          ? "Encrypted credentials stored locally for scheduled syncs."
+          : "Session password held in memory only until server restart.";
+      } else if (ic.pending_state === "2fa_required") {
+        icloudPill.innerHTML = `<span class="tile-key"><span class="dot warn"></span>iCloud</span><span class="tile-val">2FA Needed</span>`;
+        icloudBadge.textContent = "2FA Required";
+        icConnected.classList.add("hidden");
+        icLoginForm.classList.add("hidden");
+        ic2faForm.classList.remove("hidden");
+        ic2saForm.classList.add("hidden");
+        if (!autoOpened2fa) {
+          document.getElementById("section-icloud").open = true;
+          autoOpened2fa = true;
+        }
+      } else if (ic.pending_state === "2sa_required") {
+        icloudPill.innerHTML = `<span class="tile-key"><span class="dot warn"></span>iCloud</span><span class="tile-val">2SA Needed</span>`;
+        icloudBadge.textContent = "2SA Required";
+        icConnected.classList.add("hidden");
+        icLoginForm.classList.add("hidden");
+        ic2faForm.classList.add("hidden");
+        ic2saForm.classList.remove("hidden");
+        const sel = document.getElementById("icloud-2sa-device");
+        const prevVal = sel.value;
+        const devs = ic.pending_devices || [];
+        sel.innerHTML = devs.map((d) => `<option value="${Number(d.index)}">${escapeHtml(d.label || `Device ${d.index}`)}</option>`).join("");
+        if (prevVal && devs.some((d) => String(d.index) === String(prevVal))) sel.value = prevVal;
+        if (!autoOpened2fa) {
+          document.getElementById("section-icloud").open = true;
+          autoOpened2fa = true;
+        }
+      } else if (ic.has_saved_credentials && ic.reauth_required) {
+        icloudPill.innerHTML = `<span class="tile-key"><span class="dot warn"></span>iCloud</span><span class="tile-val">2FA Needed</span>`;
+        icloudBadge.textContent = "Re-auth Needed";
+        icConnected.classList.remove("hidden");
+        renewBtn.className = "";
+        icLoginForm.classList.remove("hidden");
+        ic2faForm.classList.add("hidden");
+        ic2saForm.classList.add("hidden");
+        document.getElementById("icloud-masked-id").textContent = ic.apple_id_masked || "";
+        document.getElementById("icloud-pw-note").textContent =
+          "Click 'Request 2FA Renewal Code' above or sign in below if you changed your Apple password.";
+        if (!autoOpened2fa) {
+          document.getElementById("section-icloud").open = true;
+          autoOpened2fa = true;
+        }
+      } else {
+        autoOpened2fa = false;
+        icloudPill.innerHTML = `<span class="tile-key"><span class="dot"></span>iCloud</span><span class="tile-val">Sign In</span>`;
+        icloudBadge.textContent = "Disconnected";
+        icConnected.classList.add("hidden");
+        icLoginForm.classList.remove("hidden");
+        ic2faForm.classList.add("hidden");
+        ic2saForm.classList.add("hidden");
+      }
+
+      // Google
+      const googlePill = document.getElementById("pill-google");
+      const googleBadge = document.getElementById("google-badge");
+      const gConnected = document.getElementById("google-connected-panel");
+      const gSetup = document.getElementById("google-setup-panel");
+      const btnAuth = document.getElementById("btn-google-auth");
+
+      if (st.google.connected) {
+        googlePill.innerHTML = `<span class="tile-key"><span class="dot ok"></span>Google</span><span class="tile-val">Connected</span>`;
+        googleBadge.textContent = "Connected";
+        gConnected.classList.remove("hidden");
+        gSetup.classList.add("hidden");
+      } else {
+        googlePill.innerHTML = st.google.client_configured
+          ? `<span class="tile-key"><span class="dot warn"></span>Google</span><span class="tile-val">Needs Auth</span>`
+          : `<span class="tile-key"><span class="dot"></span>Google</span><span class="tile-val">Disconnected</span>`;
+        googleBadge.textContent = st.google.client_configured ? "Client Saved" : "Disconnected";
+        gConnected.classList.add("hidden");
+        gSetup.classList.remove("hidden");
+        btnAuth.disabled = !st.google.client_configured;
+      }
+
+      // Schedule pill & button
+      const schedPill = document.getElementById("pill-schedule");
+      const schedBtn = document.getElementById("btn-toggle-schedule");
+      const hrs = (st.settings.auto_sync_interval_minutes / 60);
+      const intervalLabel = Number.isInteger(hrs) ? `${hrs}h` : `${st.settings.auto_sync_interval_minutes}m`;
+      if (st.settings.auto_sync_enabled) {
+        schedPill.innerHTML = `<span class="tile-key"><span class="dot ok"></span>Schedule</span><span class="tile-val">Every ${intervalLabel}</span>`;
+        schedBtn.textContent = "Pause Schedule";
+      } else {
+        schedPill.innerHTML = `<span class="tile-key"><span class="dot warn"></span>Schedule</span><span class="tile-val">Paused</span>`;
+        schedBtn.textContent = "Resume Schedule";
+      }
+
+      document.getElementById("settings-summary-badge").textContent =
+        `${st.settings.album_name || "Library"} · ${st.settings.auto_sync_enabled ? intervalLabel : "Paused"}`;
+
+      const totalSynced = st.counts.total_synced || 0;
+      const errCount = st.counts.errors || 0;
+      document.getElementById("pill-synced").innerHTML = `<span class="tile-key"><span class="dot ok"></span>Synced</span><span class="tile-val">${totalSynced.toLocaleString()}</span>`;
+      document.getElementById("hero-synced-count").textContent = totalSynced.toLocaleString();
+      document.getElementById("hero-album-subtitle").textContent =
+        `Favorites in "${st.settings.album_name || "Library Only"}"`;
+      const stateChip = document.getElementById("hero-state-chip");
+      if (st.sync_job && st.sync_job.running) {
+        stateChip.innerHTML = `<span class="dot ok"></span> Syncing...`;
+      } else if (!ic.connected || !st.google.connected) {
+        stateChip.innerHTML = `<span class="dot warn"></span> Action Needed`;
+      } else {
+        stateChip.innerHTML = `<span class="dot ok"></span> Up to Date`;
+      }
+      const explorerBadge = document.getElementById("explorer-summary-badge");
+      explorerBadge.textContent = errCount > 0
+        ? `${totalSynced.toLocaleString()} synced · ${errCount} err`
+        : `${totalSynced.toLocaleString()} synced`;
+      explorerBadge.className = errCount > 0 ? "badge warn" : "badge ok";
+
+      // Counts on tabs
+      document.getElementById("cnt-all").textContent = st.counts.total_synced;
+      document.getElementById("cnt-album").textContent = st.counts.in_album;
+      document.getElementById("cnt-unfav").textContent = st.counts.unfavorited || 0;
+      document.getElementById("cnt-errors").textContent = st.counts.errors || 0;
+
+      // Settings
+      if (!settingsLoaded) {
+        document.getElementById("album-name").value = st.settings.album_name;
+        document.getElementById("sync-interval").value = st.settings.auto_sync_interval_minutes;
+        document.getElementById("remove-unfavorited").checked = st.settings.remove_unfavorited_from_album;
+        document.getElementById("include-shared").checked = st.settings.include_shared_library;
+        document.getElementById("include-live-videos").checked = st.settings.include_live_photo_videos;
+        document.getElementById("auto-sync").checked = st.settings.auto_sync_enabled;
+        settingsLoaded = true;
+      }
+
+      // Live Sync Progress Card
+      const job = st.sync_job;
+      const progressCard = document.getElementById("live-progress-card");
+      const syncBadge = document.getElementById("sync-status-badge");
+      syncBadge.textContent = job.running ? "Running..." : "Idle";
+      document.getElementById("btn-dry-run").disabled = job.running;
+      document.getElementById("btn-scan-only").disabled = job.running;
+      document.getElementById("btn-sync-now").disabled = job.running;
+
+      if (job.running) {
+        progressCard.classList.remove("hidden");
+        const cur = job.progress_current || 0;
+        const tot = job.progress_total;
+        const pct = tot && tot > 0 ? Math.min(100, (cur / tot) * 100) : 0;
+        document.getElementById("progress-fill").style.width = `${pct.toFixed(1)}%`;
+        document.getElementById("progress-subtitle").textContent = tot
+          ? `${cur.toLocaleString()} / ${tot.toLocaleString()} (${pct.toFixed(1)}%) — ${job.current_item || "Scanning..."}`
+          : `${cur.toLocaleString()} scanned — ${job.current_item || "Scanning..."}`;
+        document.getElementById("progress-meta").textContent =
+          `${st.counts.total_synced.toLocaleString()} total Favorites saved in Google Photos`;
+        const stopBtn = document.getElementById("btn-stop-sync");
+        stopBtn.disabled = !!job.stop_requested;
+        stopBtn.textContent = job.stop_requested ? "Stopping after current item..." : "Stop Active Sync";
+      } else {
+        progressCard.classList.add("hidden");
+      }
+
+      const logsDetails = document.getElementById("logs-details");
+      const logsPreview = document.getElementById("logs-summary-preview");
+      const logsEl = document.getElementById("sync-logs");
+      if (job.logs && job.logs.length > 0) {
+        logsPreview.textContent = `(${job.logs.length} lines)`;
+        const nextText = job.logs.join("\n");
+        if (logsEl.textContent !== nextText) {
+          const wasNearBottom =
+            logsEl.scrollHeight - logsEl.scrollTop - logsEl.clientHeight < 48;
+          logsEl.textContent = nextText;
+          if (logsDetails.open && wasNearBottom) {
+            logsEl.scrollTop = logsEl.scrollHeight;
+          }
+        }
+      } else {
+        logsPreview.textContent = "";
+      }
+
+      // Firebase relay status
+      availableAlbums = Array.isArray(st.icloud_albums) ? st.icloud_albums : [];
+      albumsUpdatedAt = st.icloud_albums_updated_at || null;
+      if (!albumsDirty) {
+        const srvSel = Array.isArray(st.settings && st.settings.selected_icloud_albums)
+          ? st.settings.selected_icloud_albums
+          : [];
+        selectedAlbumIds = new Set(srvSel);
+      }
+      renderAlbumPicker();
+
+      const fb = st.firebase || {};
+      const fbBadge = document.getElementById("firebase-summary-badge");
+      const fbInfo = document.getElementById("firebase-status-info");
+      if (fb.enabled) {
+        fbBadge.className = fb.last_error ? "badge warn" : "badge ok";
+        fbBadge.textContent = fb.last_error ? "Error" : `Connected (${fb.project_id})`;
+        fbInfo.textContent = `Project: ${fb.project_id} · Service Account: ${fb.client_email}` +
+          (fb.last_push_at ? ` · Last sync push: ${fb.last_push_at.replace("T", " ").slice(0, 19)} UTC` : "") +
+          (fb.last_error ? ` · Last error: ${fb.last_error}` : "");
+      } else {
+        fbBadge.className = "badge muted";
+        fbBadge.textContent = "Not Configured";
+        fbInfo.textContent = "Not linked to Firebase yet.";
+      }
+
+      // Runs table
+      const runsBody = document.getElementById("runs-tbody");
+      const runsBadge = document.getElementById("runs-summary-badge");
+      if (st.recent_runs.length > 0) {
+        const lastStatus = String(st.recent_runs[0].status || "unknown");
+        runsBadge.textContent = `Last: ${lastStatus}`;
+        runsBadge.className = lastStatus === "succeeded"
+          ? "badge ok"
+          : (lastStatus === "running" || lastStatus === "stopped" ? "badge warn" : "badge err");
+      } else {
+        runsBadge.textContent = "No runs";
+        runsBadge.className = "badge muted";
+      }
+      if (!st.recent_runs.length) {
+        runsBody.innerHTML = `<tr><td colspan="8" class="muted">No sync runs yet.</td></tr>`;
+      } else {
+        runsBody.innerHTML = st.recent_runs.map((r) => `
+          <tr>
+            <td>${escapeHtml((r.started_at || "").replace("T", " ").slice(0, 19))}</td>
+            <td>${escapeHtml(r.status)}</td>
+            <td>${r.favorites_found ?? 0}</td>
+            <td>${r.uploaded_count ?? 0}</td>
+            <td>${r.readded_count ?? 0}</td>
+            <td>${r.skipped_count ?? 0}</td>
+            <td>${r.removed_from_album_count ?? 0}</td>
+            <td>${escapeHtml(r.summary || "")}</td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    function setAssetTab(tab) {
+      currentTab = tab;
+      assetDisplayLimit = 25;
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      document.getElementById("btn-clear-errors").classList.toggle("hidden", tab !== "errors");
+      document.getElementById("asset-type-filter").classList.toggle("hidden", tab === "errors");
+      loadAssets();
+    }
+
+    function debouncedLoadAssets() {
+      assetDisplayLimit = 25;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadAssets, 200);
+    }
+
+    function resetAndLoadAssets() {
+      assetDisplayLimit = 25;
+      loadAssets();
+    }
+
+    function showMoreAssets() {
+      assetDisplayLimit += 50;
+      renderAssetsTable({ items: loadedAssetItems });
+    }
+
+    function updateAssetsFooter(visibleCount, totalCount) {
+      const wrap = document.getElementById("assets-more-wrap");
+      const label = document.getElementById("assets-count-label");
+      const btn = document.getElementById("btn-assets-more");
+      if (totalCount <= 0) {
+        wrap.classList.add("hidden");
+        return;
+      }
+      wrap.classList.remove("hidden");
+      label.textContent = `Showing ${visibleCount} of ${totalCount}`;
+      if (visibleCount >= totalCount) {
+        btn.classList.add("hidden");
+      } else {
+        btn.classList.remove("hidden");
+        const remaining = totalCount - visibleCount;
+        btn.textContent = `Show ${Math.min(50, remaining)} More`;
+      }
+    }
+
+    async function loadAssets() {
+      const q = document.getElementById("asset-search").value.trim();
+      const itemType = document.getElementById("asset-type-filter").value;
+      try {
+        const res = await api(
+          `/api/assets?q=${encodeURIComponent(q)}&status=${encodeURIComponent(currentTab)}&item_type=${encodeURIComponent(itemType)}&limit=500`,
+          { headers: {} }
+        );
+        loadedAssetItems = res.items || [];
+        renderAssetsTable(res);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderAssetsTable(res) {
+      const thead = document.getElementById("assets-thead");
+      const tbody = document.getElementById("assets-tbody");
+      const items = res.items || [];
+      const visible = items.slice(0, assetDisplayLimit);
+
+      if (currentTab === "errors") {
+        thead.innerHTML = `<tr><th>Time (UTC)</th><th>Filename</th><th>Error</th></tr>`;
+        if (!items.length) {
+          tbody.innerHTML = `<tr><td colspan="3" class="muted">No recorded errors.</td></tr>`;
+          updateAssetsFooter(0, 0);
+          return;
+        }
+        tbody.innerHTML = visible.map((e) => `
+          <tr>
+            <td class="nowrap-cell">${escapeHtml((e.occurred_at || "").replace("T", " ").slice(0, 19))}</td>
+            <td class="wrap-anywhere">${escapeHtml(e.filename)}</td>
+            <td class="err-msg-cell">${escapeHtml(e.error_message)}</td>
+          </tr>
+        `).join("");
+        updateAssetsFooter(visible.length, items.length);
+        return;
+      }
+
+      thead.innerHTML = `
+        <tr>
+          <th>Filename</th>
+          <th>Type</th>
+          <th>Size</th>
+          <th>Status</th>
+          <th>Synced At</th>
+          <th>Google Photos</th>
+        </tr>
+      `;
+      if (!items.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">No matching items found.</td></tr>`;
+        updateAssetsFooter(0, 0);
+        return;
+      }
+      tbody.innerHTML = visible.map((a) => {
+        const customAlbums = (a.album_names || "").trim();
+        let badge = `<span class="badge muted">Library Only</span>`;
+        if (a.is_favorite && a.in_album && customAlbums) badge = `<span class="badge ok">Fav + ${escapeHtml(customAlbums)}</span>`;
+        else if (a.is_favorite && a.in_album) badge = `<span class="badge ok">In Album</span>`;
+        else if (customAlbums) badge = `<span class="badge ok">${escapeHtml(customAlbums)}</span>`;
+        else if (!a.is_favorite) badge = `<span class="badge warn">Unfavorited</span>`;
+        return `
+          <tr>
+            <td>${escapeHtml(a.filename)}</td>
+            <td>${escapeHtml(a.item_type === "movie" ? "Video" : "Photo")}</td>
+            <td>${formatBytes(a.size_bytes)}</td>
+            <td>${badge}</td>
+            <td>${escapeHtml((a.first_synced_at || "").replace("T", " ").slice(0, 19))}</td>
+            <td>${a.google_product_url ? `<a href="${escapeAttr(a.google_product_url)}" target="_blank" rel="noopener">View ↗</a>` : "—"}</td>
+          </tr>
+        `;
+      }).join("");
+      updateAssetsFooter(visible.length, items.length);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+    function escapeAttr(s) { return escapeHtml(s); }
+
+    async function toggleSchedule() {
+      clearBanner();
+      try {
+        const res = await api("/api/schedule/toggle", { method: "POST", body: "{}" });
+        document.getElementById("auto-sync").checked = res.settings.auto_sync_enabled;
+        showBanner(
+          res.settings.auto_sync_enabled ? "Auto-sync schedule resumed." : "Auto-sync schedule paused.",
+          "ok"
+        );
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    async function stopSync() {
+      clearBanner();
+      try {
+        await api("/api/sync/stop", { method: "POST", body: "{}" });
+        showBanner("Stop requested — finishing current item safely.", "ok");
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    async function clearSyncErrors() {
+      clearBanner();
+      await api("/api/errors/clear", { method: "POST", body: "{}" });
+      showBanner("Cleared sync error log.", "ok");
+      await refreshAll();
+    }
+
+    async function icloudLogin(ev) {
+      ev.preventDefault();
+      clearBanner();
+      const btn = document.getElementById("btn-icloud-login");
+      btn.disabled = true;
+      try {
+        const res = await api("/api/icloud/login", {
+          method: "POST",
+          body: JSON.stringify({
+            apple_id: document.getElementById("apple-id").value,
+            password: document.getElementById("apple-password").value,
+            save_password: document.getElementById("save-password").checked,
+            accept_terms: document.getElementById("accept-terms").checked,
+            china_mainland: document.getElementById("china-mainland").checked,
+          }),
+        });
+        showBanner(res.message || "iCloud status updated.", "ok");
+        document.getElementById("apple-password").value = "";
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function requestLocal2FA() {
+      clearBanner();
+      try {
+        const res = await api("/api/icloud/request-2fa", { method: "POST", body: "{}" });
+        showBanner(res.message || "2FA renewal requested.", "ok");
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    async function verify2FA(ev) {
+      ev.preventDefault();
+      clearBanner();
+      try {
+        const res = await api("/api/icloud/verify-2fa", {
+          method: "POST",
+          body: JSON.stringify({ code: document.getElementById("icloud-2fa-code").value }),
+        });
+        showBanner(res.message || "2FA check completed.", res.status === "authenticated" ? "ok" : "err");
+        document.getElementById("icloud-2fa-code").value = "";
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    async function send2SA() {
+      clearBanner();
+      const idx = Number(document.getElementById("icloud-2sa-device").value || 0);
+      try {
+        await api("/api/icloud/send-2sa", { method: "POST", body: JSON.stringify({ device_index: idx }) });
+        showBanner("Verification code sent to selected device.", "ok");
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    async function verify2SA(ev) {
+      ev.preventDefault();
+      clearBanner();
+      const idx = Number(document.getElementById("icloud-2sa-device").value || 0);
+      const code = document.getElementById("icloud-2sa-code").value;
+      try {
+        const res = await api("/api/icloud/verify-2sa", {
+          method: "POST",
+          body: JSON.stringify({ device_index: idx, code }),
+        });
+        showBanner(res.message || "2SA check completed.", res.status === "authenticated" ? "ok" : "err");
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    async function icloudLogout() {
+      clearBanner();
+      await api("/api/icloud/logout", { method: "POST", body: "{}" });
+      showBanner("Disconnected iCloud.", "ok");
+      await refreshStatus();
+    }
+
+    function loadSecretFile(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { document.getElementById("client-secret-text").value = reader.result || ""; };
+      reader.readAsText(file);
+    }
+
+    async function saveClientSecret() {
+      clearBanner();
+      const raw = document.getElementById("client-secret-text").value.trim();
+      if (!raw) return showBanner("Paste or upload your client_secret.json first.", "err");
+      try {
+        await api("/api/google/client-secret", {
+          method: "POST",
+          body: JSON.stringify({ client_secret_json: raw }),
+        });
+        showBanner("Google OAuth client saved.", "ok");
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    async function startGoogleOAuth() {
+      clearBanner();
+      try {
+        const res = await api("/api/google/oauth/start", { method: "POST", body: "{}" });
+        const box = document.getElementById("google-auth-url-box");
+        document.getElementById("google-auth-link").href = res.auth_url;
+        box.classList.remove("hidden");
+        window.open(res.auth_url, "_blank", "noopener");
+        showBanner("Opened Google sign-in. Complete consent or paste the redirect URL below.", "ok");
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    async function completeGoogleOAuth() {
+      clearBanner();
+      const val = document.getElementById("google-redirect-input").value.trim();
+      try {
+        await api("/api/google/oauth/complete", {
+          method: "POST",
+          body: JSON.stringify({ code_or_url: val }),
+        });
+        document.getElementById("google-redirect-input").value = "";
+        showBanner("Google Photos authorized!", "ok");
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    async function googleLogout(clearClient) {
+      clearBanner();
+      await api("/api/google/logout", {
+        method: "POST",
+        body: JSON.stringify({ clear_client_secret: clearClient }),
+      });
+      showBanner(clearClient ? "Cleared Google token and client secret." : "Disconnected Google Photos token.", "ok");
+      await refreshStatus();
+    }
+
+    function loadServiceAccountFile(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { document.getElementById("firebase-sa-text").value = reader.result || ""; };
+      reader.readAsText(file);
+    }
+
+    async function saveFirebaseConfig() {
+      clearBanner();
+      const raw = document.getElementById("firebase-sa-text").value.trim();
+      if (!raw) return showBanner("Upload or paste your Firebase Service Account JSON first.", "err");
+      try {
+        await api("/api/firebase/config", {
+          method: "POST",
+          body: JSON.stringify({ service_account_json: raw, enabled: true }),
+        });
+        document.getElementById("firebase-sa-text").value = "";
+        showBanner("Firebase Cloud Relay connected!", "ok");
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    async function disconnectFirebase() {
+      clearBanner();
+      await api("/api/firebase/disconnect", { method: "POST", body: "{}" });
+      showBanner("Disconnected Firebase Cloud Relay.", "ok");
+      await refreshStatus();
+    }
+
+    async function saveSettings(ev) {
+      ev.preventDefault();
+      clearBanner();
+      try {
+        await api("/api/settings", {
+          method: "POST",
+          body: JSON.stringify({
+            album_name: document.getElementById("album-name").value,
+            auto_sync_interval_minutes: Number(document.getElementById("sync-interval").value || 60),
+            remove_unfavorited_from_album: document.getElementById("remove-unfavorited").checked,
+            include_shared_library: document.getElementById("include-shared").checked,
+            include_live_photo_videos: document.getElementById("include-live-videos").checked,
+            auto_sync_enabled: document.getElementById("auto-sync").checked,
+          }),
+        });
+        showBanner("Sync settings saved.", "ok");
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    function toggleAlbumSelection(albumId, checked) {
+      if (checked) selectedAlbumIds.add(albumId);
+      else selectedAlbumIds.delete(albumId);
+      albumsDirty = true;
+      renderAlbumPicker();
+    }
+
+    function renderAlbumPicker() {
+      const box = document.getElementById("albums-checklist");
+      const badge = document.getElementById("albums-summary-badge");
+      const meta = document.getElementById("albums-meta-note");
+      const saveBtn = document.getElementById("btn-save-albums");
+      const q = (document.getElementById("album-search").value || "").trim().toLowerCase();
+
+      const selCount = selectedAlbumIds.size;
+      badge.textContent = selCount > 0
+        ? `Favorites + ${selCount} album${selCount === 1 ? "" : "s"}`
+        : "Favorites only";
+      badge.className = selCount > 0 ? "badge ok" : "badge muted";
+      saveBtn.textContent = albumsDirty ? "Save Selection *" : "Save Selection";
+
+      const updatedStr = albumsUpdatedAt
+        ? `Last updated ${albumsUpdatedAt.replace("T", " ").slice(0, 16)} UTC`
+        : "Not refreshed yet — tap Refresh List or run a sync";
+      meta.textContent = `${updatedStr} · ${availableAlbums.length} album(s)`;
+
+      if (!availableAlbums.length) {
+        box.innerHTML = `<div class="muted" style="padding:8px 2px;">No iCloud albums cached yet. Tap <b>Refresh List</b> above to fetch your albums.</div>`;
+        return;
+      }
+
+      const filtered = availableAlbums.filter((a) => {
+        const label = (a.fullname || a.name || "").toLowerCase();
+        return !q || label.includes(q);
+      });
+      if (!filtered.length) {
+        box.innerHTML = `<div class="muted" style="padding:8px 2px;">No albums match "${escapeHtml(q)}".</div>`;
+        return;
+      }
+
+      const ordered = [...filtered].sort((a, b) => {
+        const aSel = selectedAlbumIds.has(a.id) ? 0 : 1;
+        const bSel = selectedAlbumIds.has(b.id) ? 0 : 1;
+        if (aSel !== bSel) return aSel - bSel;
+        return (a.fullname || a.name || "").localeCompare(b.fullname || b.name || "");
+      });
+
+      box.innerHTML = ordered.map((a) => {
+        const isChecked = selectedAlbumIds.has(a.id);
+        const safeId = escapeHtml(a.id);
+        const safeLabel = escapeHtml(a.fullname || a.name || a.id);
+        return `
+          <label class="album-check-row">
+            <input type="checkbox" ${isChecked ? "checked" : ""} data-album-id="${safeId}" onchange="toggleAlbumSelection(this.dataset.albumId, this.checked)">
+            <span class="album-check-name">${safeLabel}</span>
+            ${isChecked ? `<span class="album-check-tag">Synced</span>` : ""}
+          </label>
+        `;
+      }).join("");
+    }
+
+    async function refreshAlbumList() {
+      clearBanner();
+      const btn = document.getElementById("btn-refresh-albums");
+      btn.disabled = true;
+      btn.textContent = "Refreshing...";
+      try {
+        const res = await api("/api/icloud/albums/refresh", { method: "POST", body: "{}" });
+        showBanner(`Updated iCloud album list (${(res.albums || []).length} album(s)).`, "ok");
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Refresh List";
+      }
+    }
+
+    async function saveSelectedAlbums() {
+      clearBanner();
+      try {
+        await api("/api/settings", {
+          method: "POST",
+          body: JSON.stringify({
+            album_name: document.getElementById("album-name").value,
+            auto_sync_interval_minutes: Number(document.getElementById("sync-interval").value || 60),
+            remove_unfavorited_from_album: document.getElementById("remove-unfavorited").checked,
+            include_shared_library: document.getElementById("include-shared").checked,
+            include_live_photo_videos: document.getElementById("include-live-videos").checked,
+            auto_sync_enabled: document.getElementById("auto-sync").checked,
+            selected_icloud_albums: Array.from(selectedAlbumIds),
+          }),
+        });
+        albumsDirty = false;
+        showBanner(`Saved ${selectedAlbumIds.size} selected iCloud album(s).`, "ok");
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    async function startSync(dryRun) {
+      clearBanner();
+      try {
+        await api("/api/sync/start", {
+          method: "POST",
+          body: JSON.stringify({ dry_run: dryRun }),
+        });
+        showBanner(dryRun ? "Dry run started..." : "Sync started...", "ok");
+        await refreshStatus();
+      } catch (err) {
+        showBanner(err.message, "err");
+      }
+    }
+
+    (async function init() {
+      const curUrl = new URL(window.location.href);
+      if (curUrl.searchParams.has("_v")) {
+        curUrl.searchParams.delete("_v");
+        const clean = curUrl.pathname + (curUrl.search ? curUrl.search : "") + curUrl.hash;
+        history.replaceState({}, "", clean);
+      }
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("google") === "connected") {
+        showBanner("Google Photos authorized successfully!", "ok");
+        history.replaceState({}, "", "/");
+      } else if (params.get("google_error")) {
+        showBanner("Google OAuth failed: " + params.get("google_error"), "err");
+        history.replaceState({}, "", "/");
+      }
+
+      try {
+        const res = await fetch("/api/auth/check");
+        const authInfo = await res.json();
+        if (authInfo.auth_required && !authInfo.authenticated) {
+          showLoginScreen();
+        } else {
+          showAppShell(authInfo);
+          await refreshAll();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+
+      setInterval(() => {
+        if (!document.getElementById("app-shell").classList.contains("hidden")) {
+          refreshStatus();
+        }
+      }, 2500);
+    })();
+  </script>
+</body>
+</html>
