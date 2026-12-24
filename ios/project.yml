@@ -21,13 +21,12 @@ targets:
       - path: FavSync
         excludes:
           - "**/*.md"
-    info:
-      path: FavSync/Info.plist
     settings:
       base:
         PRODUCT_NAME: FavSync
         PRODUCT_BUNDLE_IDENTIFIER: com.jingxitang.favsync
         INFOPLIST_FILE: FavSync/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Automatic
         ENABLE_BITCODE: NO
 schemes:
